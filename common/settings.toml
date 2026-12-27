@@ -1,0 +1,66 @@
+# KDE settings shared by every profile. A profile can override or add any of
+# these in its own profile.toml under [settings.<file>."<group>"].
+# Nested KConfig groups are written "Outer][Inner".
+
+[kdeglobals.KDE]
+widgetStyle = "Breeze"
+
+[kdeglobals."KFileDialog Settings"]
+"Show hidden files" = "true"
+"View Style" = "DetailTree"
+
+[kcminputrc.Keyboard]
+NumLock = "0"                       # Num Lock on at login
+
+[kcminputrc.Mouse]
+cursorTheme = "breeze_cursors"
+cursorSize = "30"
+
+[kwinrc.Desktops]
+Number = "4"
+Rows = "1"
+
+[kwinrc.Windows]
+Placement = "Centered"
+CenterSnapZone = "10"
+RollOverDesktops = "true"
+
+[kwinrc.Plugins]
+cubeEnabled = "true"
+wobblywindowsEnabled = "false"
+
+[kwinrc.TabBox]
+LayoutName = "informative"
+DesktopMode = "0"
+ActivitiesMode = "0"
+
+[kwinrc.Effect-desktopgrid]
+LayoutMode = "1"
+
+[kwinrc."org.kde.kdecoration2"]
+library = "org.kde.breeze"
+theme = "Breeze"
+ButtonsOnLeft = "MNS"
+
+[dolphinrc.MainWindow]
+MenuBar = "Disabled"
+
+[konsolerc.MainWindow]
+MenuBar = "Disabled"
+ToolBarsMovable = "Disabled"
+
+# KRunner: applications and places only
+[krunnerrc.Plugins]
+DictionaryEnabled = "false"
+appstreamEnabled = "false"
+baloosearchEnabled = "false"
+bookmarksEnabled = "false"
+browserhistoryEnabled = "false"
+browsertabsEnabled = "false"
+katesessionsEnabled = "false"
+krunner_spellcheckEnabled = "false"
+locationsEnabled = "true"
+placesEnabled = "false"
+recentdocumentsEnabled = "false"
+shellEnabled = "false"
+webshortcutsEnabled = "false"

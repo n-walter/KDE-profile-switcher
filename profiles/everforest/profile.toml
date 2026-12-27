@@ -1,0 +1,86 @@
+# Snapshot of the original desktop (December 2026), with newer wallpapers.
+description = "Everforest: muted greens, forest river wallpapers"
+theme_id    = "everforest"          # palette name in starship
+theme_name  = "Everforest"          # KDE colour scheme name
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+# kde.colors in this folder is the original scheme and is used as-is
+# instead of being generated from the palette.
+
+[wallpaper]
+main      = "everforest_river_16x9.png"
+secondary = "everforest_river_16x9.png"
+portrait  = "everforest_river_9x16.png"
+ultrawide = "everforest_river_21x9.png"   # optional: any screen wider than 2:1
+lock      = "everforest_river_16x9.png"
+
+[konsole]
+profile = "Profile 1"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+# The original terminal uses KDE's stock Breeze colours.
+# Change to "generated" for Everforest colours from the palette below.
+colorscheme = "Breeze"
+
+[vim]
+repo    = "https://github.com/sainnhe/everforest.git"
+package = "everforest"
+theme = '''
+" For dark version.
+set background=dark
+
+" For light version.
+"set background=light
+
+" Set contrast.
+" This configuration option should be placed before `colorscheme everforest`.
+" Available values: 'hard', 'medium'(default), 'soft'
+let g:everforest_background = 'medium'
+
+" For better performance
+let g:everforest_better_performance = 1
+
+colorscheme everforest'''
+
+[palette]
+bg_dim = "#232a2e"
+bg0 = "#2d353b"
+bg1 = "#343f44"
+bg2 = "#3d484d"
+bg3 = "#475258"
+bg4 = "#4f585e"
+bg5 = "#56635f"
+bg_red = "#514045"
+bg_yellow = "#4d4c43"
+bg_green = "#425047"
+bg_blue = "#3a515d"
+bg_purple = "#463f48"
+bg_visual = "#543a48"
+fg = "#d3c6aa"
+red = "#e67e80"
+yellow = "#dbbc7f"
+green = "#a7c080"
+blue = "#7fbbb3"
+purple = "#d699b6"
+aqua = "#83c092"
+orange = "#e69875"
+grey0 = "#7a8478"
+grey1 = "#859289"
+grey2 = "#9da9a0"
+statusline1 = "#a7c080"
+statusline2 = "#d3c6aa"
+statusline3 = "#e67e80"
+
+[accent]
+color = "green"
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"

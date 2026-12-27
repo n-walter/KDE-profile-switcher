@@ -1,0 +1,125 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[](red)\
+$username\
+$hostname\
+[ ](fg:red bg:yellow)\
+$directory\
+[ ](fg:yellow bg:green)\
+$git_branch\
+$git_state\
+$git_status\
+[ ](fg:green bg:blue)\
+$python\
+[ ](blue)\
+$fill\
+[](purple)\
+$time\
+[](purple)
+$character
+"""
+
+
+continuation_prompt = '▶▶ '
+
+add_newline = false
+palette = "{{theme_id}}"
+
+[character]
+success_symbol = '[](bold green)'
+error_symbol = '[](bold red)'
+
+[directory]
+style = "bg:yellow fg:bg5"
+read_only_style = "bg:yellow fg:bg5"
+truncation_length = 5
+truncation_symbol = "…/"
+truncate_to_repo = false
+format = "[ $path ]($style)[$read_only]($read_only_style)"
+
+
+[fill]
+symbol = ' '
+
+[git_branch]
+style = "bg:green fg:bg5"
+symbol = " "
+format = "[$symbol$branch(:$remote_branch) ]($style)"
+
+[git_state]
+style = "bg:green fg:bg5"
+
+[git_status]
+style = "bg:green fg:bg5"
+format = '([\[$all_status$ahead_behind\] ]($style))'
+
+[git_commit]
+style = "bg:green fg:bg5"
+
+[hostname]
+ssh_only = false
+style = 'bg:red fg:bg5'
+format = '[@ $hostname ]($style)'
+
+[os]
+disabled = true
+format = '[$symbol]($style)'
+style = 'fg:blue'
+
+[sudo]
+disabled = false
+
+[time]
+disabled = false
+format = '[\[$time\]]($style)'
+time_format = '%T'
+style = "bg:purple fg:bg5"
+
+[username]
+show_always = true
+style_root = 'bg:red fg:bg5'
+style_user = 'bg:red fg:bg5'
+format = '[$user ]($style)'
+
+##############
+# code stuff #
+##############
+
+[python]
+# Show python version and virtual environment name
+detect_extensions = []
+style = "bg:blue fg:bg5"
+python_binary = [".venv/bin/python"]
+symbol = " "
+format = "[$symbol(${virtualenv}) ]($style)"
+pyenv_version_name = true
+
+#############
+# constants #
+#############
+
+[palettes.{{theme_id}}]
+{{palette_table}}
+
+[os.symbols]
+Windows = "󰍲"
+Ubuntu = "󰕈"
+SUSE = ""
+Raspbian = "󰐿"
+Mint = "󰣭"
+Macos = "󰀵"
+Manjaro = ""
+Linux = "󰌽"
+Gentoo = "󰣨"
+Fedora = "󰣛"
+Alpine = ""
+Amazon = ""
+Android = ""
+Arch = "󰣇"
+Artix = "󰣇"
+CentOS = ""
+Debian = "󰣚"
+Redhat = "󱄛"
+RedHatEnterprise = "󱄛"
+

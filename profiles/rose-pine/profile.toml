@@ -1,0 +1,71 @@
+# Rosé Pine Moon (https://rosepinetheme.com). Night versions of the "everforest" wallpapers.
+description = "Rose Pine Moon: muted violets, moonlit river wallpapers"
+theme_id    = "rose_pine_moon"      # palette name in starship
+theme_name  = "RosePineMoon"        # KDE colour scheme name
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+[wallpaper]
+main      = "rose_pine_river_16x9.png"
+secondary = "rose_pine_river_16x9.png"
+portrait  = "rose_pine_river_9x16.png"
+ultrawide = "rose_pine_river_21x9.png"    # optional: any screen wider than 2:1
+lock      = "rose_pine_river_16x9.png"
+
+[konsole]
+profile = "Rose Pine"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+# Uses konsole.colorscheme in this folder, the official Rosé Pine Moon scheme.
+colorscheme = "generated"
+
+[vim]
+repo    = "https://github.com/rose-pine/vim.git"
+package = "rose-pine"
+theme = '''
+set background=dark
+colorscheme rosepine_moon'''
+
+# Rosé Pine has no green: "green" is pine and "blue" is foam, as in its own terminal themes.
+# bg5 is the text colour on the coloured prompt segments.
+[palette]
+bg_dim = "#1f1d30"
+bg0 = "#232136"
+bg1 = "#2a273f"
+bg2 = "#393552"
+bg3 = "#44415a"
+bg4 = "#56526e"
+bg5 = "#232136"
+bg_red = "#4f3a54"
+bg_yellow = "#51475a"
+bg_green = "#2b3f57"
+bg_blue = "#3b4456"
+bg_purple = "#453f5e"
+bg_visual = "#44415a"
+fg = "#e0def4"
+red = "#eb6f92"
+yellow = "#f6c177"
+green = "#3e8fb0"
+blue = "#9ccfd8"
+purple = "#c4a7e7"
+aqua = "#ea9a97"
+orange = "#ea9a97"
+grey0 = "#6e6a86"
+grey1 = "#908caa"
+grey2 = "#908caa"
+statusline1 = "#3e8fb0"
+statusline2 = "#e0def4"
+statusline3 = "#eb6f92"
+
+[accent]
+color = "purple"                    # iris
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"

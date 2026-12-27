@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Recreate a customised KDE desktop from a named profile. See README.md."""
+import argparse
+import configparser
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parent
+COMMON, PROFILES = KIT / "common", KIT / "profiles"
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "desktop-profiles"
+PACKAGES = ["vim", "xclip", "git", "unzip", "curl", "fontconfig", "konsole", "starship"]
+FONT_URL = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/FiraCode.zip"
+SYSTEM_KIT = Path("/opt/desktop-profiles")
+MARK = ("# >>> desktop-profiles >>>", "# <<< desktop-profiles <<<")
+APPLETS = "plasma-org.kde.plasma.desktop-appletsrc"
+
+warnings = []
+
+
+def warn(msg):
+    warnings.append(msg)
+    print(f"  ! {msg}")
+
+
+def run(*cmd, check=False):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"{cmd[0]}: {(r.stderr or r.stdout).strip()}")
+    return r
+
+
+# ---------------------------------------------------------------- profiles
+
+def load(name):
+    folder = PROFILES / name
+    if not (folder / "profile.toml").is_file():
+        sys.exit(f"No profile '{name}'. Available: {', '.join(names())}")
+    p = tomllib.loads((folder / "profile.toml").read_text())
+    p["name"], p["dir"] = name, folder
+
+    settings = tomllib.loads((COMMON / "settings.toml").read_text())
+    for file, groups in p.get("settings", {}).items():
+        for group, kv in groups.items():
+            settings.setdefault(file, {}).setdefault(group, {}).update(kv)
+    wall = DATA / "wallpapers/desktop-profiles" / name
+    p["walls"] = {k: str(wall / v) for k, v in p["wallpaper"].items()}
+    lock = settings.setdefault("kscreenlockerrc", {}).setdefault(
+        "Greeter][Wallpaper][org.kde.image][General", {})
+    lock["Image"] = lock["PreviewImage"] = p["walls"]["lock"]
+    settings.setdefault("konsolerc", {})["Desktop Entry"] = {
+        "DefaultProfile": p["konsole"]["profile"] + ".profile"}
+    p["settings"] = settings
+
+    accent = p["accent"]["color"]
+    p["colors"] = p["palette"] | {"accent": p["palette"].get(accent, accent)}
+    return p
+
+
+def names():
+    return sorted(d.parent.name for d in PROFILES.glob("*/profile.toml"))
+
+
+def render(p, template):
+    """Fill a template; a same-named file in the profile folder wins over it."""
+    override = p["dir"] / template.removesuffix(".tmpl")
+    if override.is_file():
+        return override.read_text()
+    k = p["konsole"]
+    values = {
+        "theme_id": p["theme_id"], "theme_name": p["theme_name"],
+        "palette_table": "\n".join(f'{n} = "{c}"' for n, c in p["palette"].items()),
+        "vim_package": p["vim"]["package"], "vim_theme": p["vim"]["theme"].strip(),
+        "konsole_profile": k["profile"], "konsole_font": k["font"],
+        "konsole_colorscheme": p["theme_name"] if k["colorscheme"] == "generated" else k["colorscheme"],
+        "wallpapers_json": json.dumps(p["walls"]),
+    }
+
+    def sub(m):
+        key = m[1]
+        if key.startswith("rgb:"):
+            h = p["colors"][key[4:]].lstrip("#")
+            return ",".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
+        return values[key]
+    return re.sub(r"\{\{([\w:]+)\}\}", sub, (COMMON / template).read_text())
+
+
+def files_for(p):
+    """Every whole file the profile owns: destination -> text."""
+    out = {
+        DATA / f"color-schemes/{p['theme_name']}.colors": render(p, "kde.colors.tmpl"),
+        DATA / f"konsole/{p['konsole']['profile']}.profile": render(p, "konsole.profile.tmpl"),
+        CONFIG / "starship.toml": render(p, "starship.toml.tmpl"),
+        HOME / ".vimrc": render(p, "vimrc.tmpl"),
+        HOME / ".fonts.conf": render(p, "fonts.conf"),
+        CONFIG / "desktop-profiles/shell.sh": render(p, "shell.sh"),
+    }
+    if p["konsole"]["colorscheme"] == "generated":
+        out[DATA / f"konsole/{p['theme_name']}.colorscheme"] = render(p, "konsole.colorscheme.tmpl")
+    return out
+
+
+# ------------------------------------------------------------------ backup
+
+class Backup:
+    def __init__(self):
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        self.dir, self.entries = STATE / "backups" / stamp, {}
+        self.dir.mkdir(parents=True)
+
+    def add(self, path):
+        if str(path) in self.entries:
+            return
+        saved = None
+        if path.is_symlink() or path.exists():
+            saved = f"{len(self.entries):03d}-{path.name}"
+            shutil.copy2(path, self.dir / saved, follow_symlinks=False)
+        self.entries[str(path)] = saved
+        (self.dir / "manifest.json").write_text(json.dumps(self.entries, indent=1))
+
+
+def write(path, text, backup):
+    if not path.is_symlink() and path.is_file() and path.read_text() == text:
+        return
+    backup.add(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Replace a symlink, never write through it into the file it points at.
+    if path.is_symlink():
+        path.unlink()
+    path.write_text(text)
+
+
+# ------------------------------------------------------------------- apply
+
+def in_plasma():
+    return bool(shutil.which("qdbus6")) and run("qdbus6", "org.kde.plasmashell").returncode == 0
+
+
+def plasma_script(js):
+    r = run("qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+            "org.kde.PlasmaShell.evaluateScript", js)
+    if r.returncode or "Error" in r.stdout:
+        warn(f"Plasma script failed: {(r.stdout + r.stderr).strip()}")
+
+
+def write_setting(file, group, key, value):
+    groups = [a for g in group.split("][") for a in ("--group", g)]
+    run("kwriteconfig6", "--file", file, *groups, "--key", key, "--", value, check=True)
+
+
+def bashrc_block(text):
+    begin, end = MARK
+    body = '[ -f ~/.config/desktop-profiles/shell.sh ] && . ~/.config/desktop-profiles/shell.sh'
+    block = f"{begin}\n{body}\n{end}\n"
+    pattern = re.escape(begin) + r".*?" + re.escape(end) + r"\n?"
+    if re.search(pattern, text, re.S):
+        return re.sub(pattern, lambda _: block, text, flags=re.S)
+    return text + ("" if text.endswith("\n") or not text else "\n") + "\n" + block
+
+
+def cmd_apply(a):
+    p = load(a.profile)
+    files = files_for(p)
+    if a.dry_run:
+        print(f"Would apply '{a.profile}':")
+        for f in files:
+            print("  write  ", f)
+        print("  edit   ", HOME / ".bashrc")
+        for f, groups in p["settings"].items():
+            print(f"  set     {CONFIG / f}: {sum(map(len, groups.values()))} keys")
+        print("  live    look-and-feel, colours, cursor, wallpapers" + (", PANELS REBUILT" if a.layout else ""))
+        return
+    if os.geteuid() == 0:
+        sys.exit("Run 'apply' as the desktop user, not with sudo.")
+    if not shutil.which("kwriteconfig6"):
+        sys.exit("kwriteconfig6 not found: this needs KDE Plasma 6.")
+
+    live, b = in_plasma(), Backup()
+    print(f"Applying '{a.profile}' (backup: {b.dir})")
+    for f in {*p["settings"], "kdeglobals", "kwinrc", "plasmarc", "ksplashrc", "kcminputrc",
+              "kscreenlockerrc", "plasmashellrc", APPLETS}:
+        b.add(CONFIG / f)
+    for f in (CONFIG / "kdedefaults").glob("*"):
+        b.add(f)
+
+    print("- wallpapers, colour scheme, terminal, prompt, vim")
+    for src in sorted((p["dir"] / "wallpapers").iterdir()):
+        dst = DATA / "wallpapers/desktop-profiles" / a.profile / src.name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+    for path in p["walls"].values():
+        if not Path(path).is_file():
+            warn(f"wallpaper missing: {path}")
+    scheme = DATA / f"color-schemes/{p['theme_name']}.colors"
+    for path, text in files.items():
+        write(path, text, b)
+    bashrc = HOME / ".bashrc"
+    write(bashrc, bashrc_block(bashrc.read_text() if bashrc.exists() else ""), b)
+
+    pack = HOME / ".vim/pack/colors/opt" / p["vim"]["package"]
+    if not pack.exists():
+        r = run("git", "clone", "--quiet", "--depth", "1", p["vim"]["repo"], pack)
+        if r.returncode:
+            warn(f"vim theme not downloaded: {r.stderr.strip()}")
+
+    if live:
+        print("- look and feel, colours, cursor")
+        s = p["settings"]["kcminputrc"]["Mouse"]
+        # Reapplying the active scheme is a no-op, so step off it first.
+        steps = [
+            ("plasma-apply-lookandfeel", "--apply", p["look_and_feel"]),
+            ("plasma-apply-desktoptheme", p["desktop_theme"]),
+            ("plasma-apply-colorscheme", "BreezeDark"),
+            ("plasma-apply-colorscheme", scheme.stem),
+            ("plasma-apply-cursortheme", "--size", s["cursorSize"], s["cursorTheme"]),
+        ]
+        for step in steps:
+            r = run(*step)
+            if r.returncode:
+                warn(f"{' '.join(step)}: {(r.stderr or r.stdout).strip()}")
+
+    print("- KDE settings")
+    p["settings"].setdefault("kdeglobals", {}).setdefault("Icons", {})["Theme"] = p["icon_theme"]
+    for file, groups in p["settings"].items():
+        for group, kv in groups.items():
+            for key, value in kv.items():
+                write_setting(file, group, key, value)
+
+    if live:
+        run("qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+        if a.layout:
+            print("- panels and desktop clock")
+            plasma_script(render(p, "layout.js"))
+        plasma_script(render(p, "wallpaper.js"))
+    else:
+        warn("No running Plasma session: colours, wallpapers and panels were not applied. "
+             "Log in to Plasma and run this again.")
+
+    if not run("fc-list", "FiraCode Nerd Font").stdout:
+        warn("FiraCode Nerd Font is not installed: run './desktop-profile system'")
+    if not shutil.which("starship"):
+        warn("starship is not installed: run './desktop-profile system'")
+    (STATE / "current").write_text(a.profile + "\n")
+    print(f"\nDone{f' with {len(warnings)} warning(s)' if warnings else ''}. "
+          "Log out and in once so fonts and window buttons update everywhere.")
+    print("Undo with: desktop-profile restore")
+
+
+# ------------------------------------------------------------------- check
+
+def read_ini(path):
+    c = configparser.RawConfigParser(strict=False, delimiters=("=",), comment_prefixes=("#",),
+                                     interpolation=None, allow_no_value=True)
+    c.optionxform = str
+    if path.is_file():
+        c.read_string("[<default>]\n" + path.read_text())
+    return c
+
+
+def cmd_check(a):
+    p, diffs = load(a.profile), 0
+    p["settings"].setdefault("kdeglobals", {})["Icons"] = {"Theme": p["icon_theme"]}
+    p["settings"]["kdeglobals"].setdefault("General", {})["ColorScheme"] = p["theme_name"]
+    for path, text in files_for(p).items():
+        if not path.is_file():
+            state = "missing"
+        elif path.read_text().strip() != text.strip():
+            state = "differs"
+        else:
+            continue
+        diffs += 1
+        print(f"{state:8} {path}")
+    for file, groups in p["settings"].items():
+        user, default = read_ini(CONFIG / file), read_ini(CONFIG / "kdedefaults" / file)
+        for group, kv in groups.items():
+            for key, want in kv.items():
+                have = user.get(group, key, fallback=None)
+                if have is None:
+                    have = default.get(group, key, fallback=None)
+                if have != want:
+                    diffs += 1
+                    print(f"{'setting':8} {file} [{group}] {key}: {have!r}, profile has {want!r}")
+    print(f"\n{diffs} difference(s) from '{a.profile}'." if diffs else f"Matches '{a.profile}'.")
+
+
+# ------------------------------------------------------------ other commands
+
+def cmd_list(_):
+    cur = STATE / "current"
+    cur = cur.read_text().strip() if cur.is_file() else ""
+    for n in names():
+        print(f"{'*' if n == cur else ' '} {n:12} {load(n).get('description', '')}")
+
+
+def cmd_new(a):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", a.name):
+        sys.exit("Use lower-case letters, digits, - and _ for the name.")
+    if a.name in names() or (PROFILES / a.name).exists():
+        sys.exit(f"'{a.name}' already exists.")
+    src, dst = load(a.source)["dir"], PROFILES / a.name
+    shutil.copytree(src, dst)
+    f, title = dst / "profile.toml", a.name.replace("-", " ").replace("_", " ").title()
+    t = f.read_text()
+    for key, val in {"description": f"{title} (copied from {a.source})", "theme_id": a.name,
+                     "theme_name": title.replace(" ", ""), "profile": title}.items():
+        t = re.sub(rf'^({key}\s*=\s*)"[^"]*"', lambda m: f'{m[1]}"{val}"', t, count=1, flags=re.M)
+    f.write_text(t)
+    # The copy should follow its palette rather than the source's fixed scheme.
+    (dst / "kde.colors").unlink(missing_ok=True)
+    print(f"Created {dst}\nEdit profile.toml and wallpapers/, then: desktop-profile apply {a.name}")
+
+
+def cmd_restore(a):
+    backups = sorted(d for d in (STATE / "backups").glob("*") if (d / "manifest.json").is_file())
+    if a.list or not backups:
+        print("\n".join(d.name for d in backups) or "No backups.")
+        return
+    d = STATE / "backups" / a.backup if a.backup else backups[-1]
+    if d not in backups:
+        sys.exit(f"No backup '{d.name}'. See: desktop-profile restore --list")
+    unit = "plasma-plasmashell.service"
+    # plasmashell rewrites its config on exit, so it must be down while restoring.
+    managed = run("systemctl", "--user", "is-active", unit).stdout.strip() == "active" and in_plasma()
+    if managed:
+        run("systemctl", "--user", "stop", unit)
+    try:
+        for path, saved in json.loads((d / "manifest.json").read_text()).items():
+            path = Path(path)
+            path.unlink(missing_ok=True)
+            if saved:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(d / saved, path, follow_symlinks=False)
+    finally:
+        if managed:
+            run("systemctl", "--user", "start", unit)
+    (STATE / "current").unlink(missing_ok=True)
+    print(f"Restored {d.name}. Log out and in to finish.")
+
+
+def cmd_system(a):
+    """Machine-wide parts, once per install. Uses sudo."""
+    def sudo(*cmd):
+        print("  $", *cmd)
+        subprocess.run([*([] if os.geteuid() == 0 else ["sudo"]), *map(str, cmd)], check=True)
+
+    print("Packages")
+    if shutil.which("apt-get"):
+        need = [x for x in PACKAGES if "install ok installed" not in
+                run("dpkg-query", "-W", "-f=${Status}", x).stdout
+                and not (x == "starship" and shutil.which("starship"))]
+        if need:
+            sudo("apt-get", "update")
+            sudo("apt-get", "install", "-y", *need)
+    else:
+        print("  Not a Debian/Ubuntu system. Install yourself:", " ".join(PACKAGES))
+
+    print("Font")
+    if not run("fc-list", "FiraCode Nerd Font").stdout:
+        with tempfile.TemporaryDirectory() as tmp:
+            local, z = KIT.parent / "fonts/FiraCode.zip", Path(tmp) / "FiraCode.zip"
+            if local.is_file():
+                shutil.copyfile(local, z)
+            else:
+                subprocess.run(["curl", "-fL", "-o", z, FONT_URL], check=True)
+            subprocess.run(["unzip", "-q", z, "*.ttf", "-d", f"{tmp}/out"], check=True)
+            target = "/usr/local/share/fonts/FiraCodeNerdFont"
+            sudo("install", "-d", target)
+            sudo("install", "-m644", *sorted(Path(tmp, "out").rglob("*.ttf")), target)
+            sudo("fc-cache", "-f")
+
+    if KIT != SYSTEM_KIT:
+        print(f"Copy of this kit in {SYSTEM_KIT}, readable by every user")
+        sudo("rm", "-rf", SYSTEM_KIT)
+        sudo("cp", "-r", KIT, SYSTEM_KIT)
+        sudo("chown", "-R", "root:root", SYSTEM_KIT)
+        sudo("chmod", "-R", "a+rX,go-w", SYSTEM_KIT)
+
+    if a.login:
+        print("Login screen (shared by all users)")
+        theme = Path("/usr/share/sddm/themes/breeze")
+        if not theme.is_dir():
+            sys.exit(f"{theme} not found: install sddm-theme-breeze first.")
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "bg").write_text("[General]\nbackground=login-background.png\ntype=image\n")
+            Path(tmp, "conf").write_text("[Theme]\nCurrent=breeze\nCursorTheme=breeze_cursors\nCursorSize=30\n")
+            sudo("install", "-m644", COMMON / "login-background.png", theme / "login-background.png")
+            sudo("install", "-m644", f"{tmp}/bg", theme / "theme.conf.user")
+            sudo("install", "-D", "-m644", f"{tmp}/conf", "/etc/sddm.conf.d/zz-desktop-profiles.conf")
+    print("Done. Next, as each desktop user: desktop-profile apply <profile> --layout")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="desktop-profile", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list", help="show profiles").set_defaults(fn=cmd_list)
+    s = sub.add_parser("system", help="once per machine: packages, font, shared copy (sudo)")
+    s.add_argument("--login", action="store_true", help="also set the login screen wallpaper")
+    s.set_defaults(fn=cmd_system)
+    s = sub.add_parser("apply", help="apply a profile to the current user")
+    s.add_argument("profile")
+    s.add_argument("--layout", action="store_true", help="also rebuild panels (removes existing ones)")
+    s.add_argument("--dry-run", action="store_true", help="only show what would change")
+    s.set_defaults(fn=cmd_apply)
+    s = sub.add_parser("check", help="compare the current desktop with a profile (read-only)")
+    s.add_argument("profile")
+    s.set_defaults(fn=cmd_check)
+    s = sub.add_parser("new", help="create a profile by copying another")
+    s.add_argument("name")
+    s.add_argument("--from", dest="source", default="rose-pine")
+    s.set_defaults(fn=cmd_new)
+    s = sub.add_parser("restore", help="undo the last apply")
+    s.add_argument("backup", nargs="?")
+    s.add_argument("--list", action="store_true")
+    s.set_defaults(fn=cmd_restore)
+    a = ap.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

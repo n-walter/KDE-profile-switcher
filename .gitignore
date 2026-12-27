@@ -1,0 +1,60 @@
+# Secrets: nothing here needs them, so never commit them by accident
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.kdbx
+id_rsa*
+id_ed25519*
+.netrc
+.git-credentials
+
+# Raw KDE state: contains monitor IDs, recent files, activity IDs and local paths
+*-appletsrc
+plasmashellrc
+kwinoutputconfig.json
+*staterc
+recently-used.xbel
+*.kwl
+
+# Machine-specific or personal profiles: name them local-something
+/profiles/local-*/
+
+# Backups, in case XDG_STATE_HOME points in here
+/backups/
+manifest.json
+
+# Local tool settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.kate-swp
+
+# Desktop and Nextcloud sync files
+.directory
+.Trash-*/
+.DS_Store
+.sync_*.db*
+._sync_*.db*
+.owncloudsync.log*
+.nextcloudsync.log*
+*conflicted copy*
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.orig

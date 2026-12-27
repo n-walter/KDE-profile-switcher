@@ -1,0 +1,14 @@
+filetype on
+filetype indent on
+syntax on
+set number
+set cursorline
+
+packadd! {{vim_package}}
+
+" Important!!
+if has('termguicolors')
+  set termguicolors
+endif
+
+{{vim_theme}}
