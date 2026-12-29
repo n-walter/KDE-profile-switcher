@@ -1,0 +1,107 @@
+# Dune: a custom palette. The wallpapers follow the composition of the "everforest" ones.
+description = "Dune: muted sand and clay, dried-out river bed wallpapers"
+theme_id    = "dune"                # palette name in starship
+theme_name  = "Dune"                # KDE colour scheme name
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+[wallpaper]
+main      = "dune_riverbed_16x9.png"
+secondary = "dune_riverbed_16x9.png"
+portrait  = "dune_riverbed_9x16.png"
+ultrawide = "dune_riverbed_21x9.png"      # optional: any screen wider than 2:1
+lock      = "dune_riverbed_16x9.png"
+
+[konsole]
+profile = "Dune"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+colorscheme = "generated"
+
+# Gruvbox Material with its colours replaced by the palette below.
+# These are copies: when changing the palette, change them here too.
+[vim]
+repo    = "https://github.com/sainnhe/gruvbox-material.git"
+package = "gruvbox-material"
+theme = '''
+set background=dark
+let g:gruvbox_material_colors_override = {
+  \ 'bg_dim': ['#26211c', '234'],
+  \ 'bg0': ['#2e2822', '235'],
+  \ 'bg1': ['#38312a', '236'],
+  \ 'bg2': ['#38312a', '236'],
+  \ 'bg3': ['#433b32', '237'],
+  \ 'bg4': ['#4f463b', '238'],
+  \ 'bg5': ['#5c5145', '239'],
+  \ 'bg_statusline1': ['#38312a', '236'],
+  \ 'bg_statusline2': ['#433b32', '237'],
+  \ 'bg_statusline3': ['#5c5145', '239'],
+  \ 'bg_visual_red': ['#4d342c', '52'],
+  \ 'bg_visual_yellow': ['#4b3f2c', '58'],
+  \ 'bg_visual_green': ['#3c3d2e', '22'],
+  \ 'bg_visual_blue': ['#363d3d', '17'],
+  \ 'bg_visual_purple': ['#453739', '54'],
+  \ 'bg_diff_red': ['#4d342c', '52'],
+  \ 'bg_diff_green': ['#3c3d2e', '22'],
+  \ 'bg_diff_blue': ['#363d3d', '17'],
+  \ 'bg_current_word': ['#433b32', '237'],
+  \ 'fg0': ['#d9c7a7', '187'],
+  \ 'fg1': ['#d9c7a7', '187'],
+  \ 'red': ['#cd8871', '173'],
+  \ 'orange': ['#cf9a6b', '179'],
+  \ 'yellow': ['#d4b27a', '180'],
+  \ 'green': ['#a3a878', '144'],
+  \ 'aqua': ['#8fae98', '108'],
+  \ 'blue': ['#8fa6a8', '109'],
+  \ 'purple': ['#b8929b', '138'],
+  \ 'bg_red': ['#cd8871', '173'],
+  \ 'bg_green': ['#a3a878', '144'],
+  \ 'bg_yellow': ['#d4b27a', '180'],
+  \ 'grey0': ['#85786a', '243'],
+  \ 'grey1': ['#a39583', '246'],
+  \ 'grey2': ['#b3a491', '248'],
+  \ }
+colorscheme gruvbox-material'''
+
+# bg5 is the text colour on the coloured prompt segments.
+[palette]
+bg_dim = "#26211c"
+bg0 = "#2e2822"
+bg1 = "#38312a"
+bg2 = "#433b32"
+bg3 = "#4f463b"
+bg4 = "#5c5145"
+bg5 = "#2e2822"
+bg_red = "#4d342c"
+bg_yellow = "#4b3f2c"
+bg_green = "#3c3d2e"
+bg_blue = "#363d3d"
+bg_purple = "#453739"
+bg_visual = "#4f463b"
+fg = "#d9c7a7"
+red = "#cd8871"
+yellow = "#d4b27a"
+green = "#a3a878"
+blue = "#8fa6a8"
+purple = "#b8929b"
+aqua = "#8fae98"
+orange = "#cf9a6b"
+grey0 = "#85786a"
+grey1 = "#a39583"
+grey2 = "#b3a491"
+statusline1 = "#d4b27a"
+statusline2 = "#d9c7a7"
+statusline3 = "#cd8871"
+
+[accent]
+color = "yellow"                    # dune gold
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
