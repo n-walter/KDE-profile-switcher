@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "System Information",
+        "Description": "Switch between desktop profiles",
+        "EnabledByDefault": true,
+        "Icon": "color-management-symbolic",
+        "Id": "desktopprofiles.switcher",
+        "Name": "Desktop Profiles",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

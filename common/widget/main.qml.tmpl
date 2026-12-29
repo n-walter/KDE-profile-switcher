@@ -1,0 +1,183 @@
+// Tray icon that lists the profiles and applies the one you click.
+// Installed by desktop-profiles; all the work is done by the desktop-profile script.
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.plasma5support as P5Support
+import org.kde.plasma.plasmoid
+
+PlasmoidItem {
+    id: root
+
+    readonly property string script: {{script_json}}
+    property var profiles: []
+    property string applying: ""        // profile being applied, or empty
+    property string message: ""
+    property bool failed: false
+    readonly property var current: profiles.find(p => p.active)
+
+    Plasmoid.icon: "color-management-symbolic"
+    Plasmoid.status: PlasmaCore.Types.ActiveStatus      // keep it out of the overflow menu
+    toolTipMainText: i18n("Desktop Profiles")
+    toolTipSubText: applying ? i18n("Applying %1…", applying)
+        : current ? i18n("Active: %1", current.name) : i18n("No profile active")
+
+    function quote(s) {
+        return "'" + s.replace(/'/g, "'\\''") + "'";
+    }
+    function refresh() {
+        runner.exec(quote(script) + " list --json", (code, out, err) => {
+            if (code === 0) {
+                profiles = JSON.parse(out);
+            } else {
+                failed = true;
+                message = i18n("Could not list profiles: %1", lastLine(err));
+            }
+        });
+    }
+    function lastLine(text) {
+        return text.trim().split("\n").pop();
+    }
+    function apply(name) {
+        if (applying) return;
+        applying = name;
+        message = "";
+        runner.exec(quote(script) + " apply " + quote(name), (code, out, err) => {
+            const warnings = out.split("\n").filter(l => l.startsWith("  ! ")).map(l => l.slice(4));
+            applying = "";
+            failed = code !== 0 || warnings.length > 0;
+            message = code !== 0 ? i18n("Could not apply %1: %2", name, lastLine(err) || code)
+                : warnings.length ? warnings.join("\n")
+                : i18n("Applied. Log out and in once to update fonts and window buttons everywhere.");
+            refresh();
+        });
+    }
+
+    Component.onCompleted: refresh()
+    onExpandedChanged: isExpanded => {
+        if (!isExpanded) return;
+        if (!applying) message = "";
+        refresh();
+    }
+
+    P5Support.DataSource {
+        id: runner
+        property var callbacks: ({})
+        engine: "executable"
+        function exec(command, callback) {
+            if (command in callbacks) return;           // already running
+            callbacks[command] = callback;
+            connectSource(command);
+        }
+        onNewData: (command, data) => {
+            const callback = callbacks[command];
+            delete callbacks[command];
+            disconnectSource(command);
+            if (callback) callback(data["exit code"], data.stdout, data.stderr);
+        }
+    }
+
+    fullRepresentation: PlasmaExtras.Representation {
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 22
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 12
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 18
+        collapseMarginsHint: true
+
+        contentItem: PlasmaComponents.ScrollView {
+            ListView {
+                id: list
+                focus: true
+                clip: true
+                model: root.profiles
+                delegate: PlasmaComponents.ItemDelegate {
+                    id: row
+                    required property var modelData
+                    width: ListView.view.width
+                    enabled: !root.applying
+                    highlighted: activeFocus
+                    Accessible.name: modelData.name
+                    Accessible.description: modelData.description
+                    onClicked: root.apply(modelData.name)
+                    Keys.onReturnPressed: clicked()
+                    Keys.onEnterPressed: clicked()
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+                        // The profile's own colours: accent dots on its background
+                        Rectangle {
+                            Layout.preferredWidth: dots.width + Kirigami.Units.largeSpacing * 2
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                            radius: Kirigami.Units.cornerRadius
+                            color: row.modelData.background
+                            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                            Row {
+                                id: dots
+                                anchors.centerIn: parent
+                                spacing: Kirigami.Units.smallSpacing
+                                Repeater {
+                                    model: row.modelData.colors
+                                    Rectangle {
+                                        required property string modelData
+                                        width: Kirigami.Units.gridUnit * 0.6
+                                        height: width
+                                        radius: width / 2
+                                        color: modelData
+                                    }
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: row.modelData.name
+                                textFormat: Text.PlainText
+                                font.bold: row.modelData.active
+                                elide: Text.ElideRight
+                            }
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: row.modelData.description
+                                textFormat: Text.PlainText
+                                font: Kirigami.Theme.smallFont
+                                opacity: 0.75
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+                        }
+                        PlasmaComponents.BusyIndicator {
+                            visible: root.applying === row.modelData.name
+                            running: visible
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        }
+                        Kirigami.Icon {
+                            visible: row.modelData.active && !root.applying
+                            source: "checkmark-symbolic"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        }
+                    }
+                }
+            }
+        }
+
+        footer: PlasmaExtras.PlasmoidHeading {
+            visible: root.message !== ""
+            position: PlasmaComponents.ToolBar.Footer
+            contentItem: PlasmaComponents.Label {
+                text: root.message
+                textFormat: Text.PlainText
+                font: Kirigami.Theme.smallFont
+                color: root.failed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+}

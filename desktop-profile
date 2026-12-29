@@ -23,6 +23,7 @@ PACKAGES = ["vim", "xclip", "git", "unzip", "curl", "fontconfig", "konsole", "st
 FONT_URL = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/FiraCode.zip"
 SYSTEM_KIT = Path("/opt/desktop-profiles")
 MARK = ("# >>> desktop-profiles >>>", "# <<< desktop-profiles <<<")
+WIDGET = "desktopprofiles.switcher"
 APPLETS = "plasma-org.kde.plasma.desktop-appletsrc"
 
 warnings = []
@@ -83,6 +84,7 @@ def render(p, template):
         "vim_package": p["vim"]["package"], "vim_theme": p["vim"]["theme"].strip(),
         "konsole_profile": k["profile"], "konsole_font": k["font"],
         "konsole_colorscheme": p["theme_name"] if k["colorscheme"] == "generated" else k["colorscheme"],
+        "script_json": json.dumps(str(KIT / "desktop-profile")),
         "wallpapers_json": json.dumps(p["walls"]),
     }
 
@@ -97,7 +99,10 @@ def render(p, template):
 
 def files_for(p):
     """Every whole file the profile owns: destination -> text."""
+    widget = DATA / "plasma/plasmoids" / WIDGET
     out = {
+        widget / "metadata.json": render(p, "widget/metadata.json"),
+        widget / "contents/ui/main.qml": render(p, "widget/main.qml.tmpl"),
         DATA / f"color-schemes/{p['theme_name']}.colors": render(p, "kde.colors.tmpl"),
         DATA / f"konsole/{p['konsole']['profile']}.profile": render(p, "konsole.profile.tmpl"),
         CONFIG / "starship.toml": render(p, "starship.toml.tmpl"),
@@ -202,6 +207,8 @@ def cmd_apply(a):
         if not Path(path).is_file():
             warn(f"wallpaper missing: {path}")
     scheme = DATA / f"color-schemes/{p['theme_name']}.colors"
+    widget = DATA / "plasma/plasmoids" / WIDGET / "metadata.json"
+    new_widget = not widget.is_file()
     for path, text in files.items():
         write(path, text, b)
     bashrc = HOME / ".bashrc"
@@ -242,6 +249,10 @@ def cmd_apply(a):
             print("- panels and desktop clock")
             plasma_script(render(p, "layout.js"))
         plasma_script(render(p, "wallpaper.js"))
+        if new_widget:
+            # What kpackagetool6 sends after an install: the tray then adds the widget at once.
+            run("dbus-send", "--session", "--type=signal", "/KPackage/Plasma/Applet",
+                "org.kde.plasma.kpackage.packageInstalled", f"string:{WIDGET}")
     else:
         warn("No running Plasma session: colours, wallpapers and panels were not applied. "
              "Log in to Plasma and run this again.")
@@ -295,9 +306,19 @@ def cmd_check(a):
 
 # ------------------------------------------------------------ other commands
 
-def cmd_list(_):
+def cmd_list(a):
     cur = STATE / "current"
     cur = cur.read_text().strip() if cur.is_file() else ""
+    if a.json:
+        out = []
+        for n in names():
+            p = load(n)
+            c = p["colors"]
+            out.append({"name": n, "description": p.get("description", ""), "active": n == cur,
+                        "background": c["bg0"],
+                        "colors": [c[k] for k in ("accent", "red", "blue", "fg")]})
+        print(json.dumps(out))
+        return
     for n in names():
         print(f"{'*' if n == cur else ' '} {n:12} {load(n).get('description', '')}")
 
@@ -402,7 +423,9 @@ def cmd_system(a):
 def main():
     ap = argparse.ArgumentParser(prog="desktop-profile", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list", help="show profiles").set_defaults(fn=cmd_list)
+    s = sub.add_parser("list", help="show profiles")
+    s.add_argument("--json", action="store_true", help="for the tray widget")
+    s.set_defaults(fn=cmd_list)
     s = sub.add_parser("system", help="once per machine: packages, font, shared copy (sudo)")
     s.add_argument("--login", action="store_true", help="also set the login screen wallpaper")
     s.set_defaults(fn=cmd_system)
