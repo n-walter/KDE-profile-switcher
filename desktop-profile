@@ -28,6 +28,7 @@ FONT_URL = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/Fir
 SYSTEM_KIT = Path("/opt/desktop-profiles")
 MARK = ("# >>> desktop-profiles >>>", "# <<< desktop-profiles <<<")
 WIDGET = "desktopprofiles.switcher"
+PLASMASHELL = "plasma-plasmashell.service"
 APPLETS = "plasma-org.kde.plasma.desktop-appletsrc"
 
 warnings = []
@@ -89,7 +90,7 @@ def render(p, template):
         "konsole_profile": k["profile"], "konsole_font": k["font"],
         "konsole_colorscheme": p["theme_name"] if k["colorscheme"] == "generated" else k["colorscheme"],
         "script_json": json.dumps(str(KIT / "desktop-profile")),
-        "menu_icon": menu_icon(),
+        "menu_icon": menu_icon, "has_gpu": lambda: json.dumps(has_gpu()),
         "wallpapers_json": json.dumps(p["walls"]),
     }
 
@@ -98,7 +99,8 @@ def render(p, template):
         if key.startswith("rgb:"):
             h = p["colors"][key[4:]].lstrip("#")
             return ",".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
-        return values[key]
+        value = values[key]
+        return value() if callable(value) else value
     return re.sub(r"\{\{([\w:]+)\}\}", sub, (COMMON / template).read_text())
 
 
@@ -161,6 +163,7 @@ def plasma_script(js):
             "org.kde.PlasmaShell.evaluateScript", js)
     if r.returncode or "Error" in r.stdout:
         warn(f"Plasma script failed: {(r.stdout + r.stderr).strip()}")
+    return r.stdout
 
 
 def write_setting(file, group, key, value):
@@ -178,6 +181,14 @@ def shell_rcs():
 def menu_icon():
     kubuntu = any(Path("/usr/share/icons").glob("breeze*/places/*/start-here-kubuntu.*"))
     return "start-here-kubuntu" if kubuntu else "start-here-kde-symbolic"
+
+
+def has_gpu():
+    """False only if Plasma's sensors are readable and report no GPU usage."""
+    if not shutil.which("kstatsviewer"):
+        return True
+    sensors = run("kstatsviewer", "--list").stdout
+    return not sensors.strip() or bool(re.search(r"^gpu/gpu\d+/usage\b", sensors, re.M))
 
 
 def rc_block(text):
@@ -268,9 +279,16 @@ def cmd_apply(a):
         run(QDBUS, "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
         if a.layout:
             print("- panels and desktop clock")
-            plasma_script(render(p, "layout.js"))
+            new_charts = "NEW_CHARTS" in plasma_script(render(p, "layout.js"))
         plasma_script(render(p, "wallpaper.js"))
-        if new_widget:
+        plasma_script(render(p, "monitors.js"))
+        if a.layout and new_charts:
+            if run("systemctl", "--user", "is-active", PLASMASHELL).stdout.strip() == "active":
+                print("- restarting Plasma's panels and desktop to show the new charts")
+                run("systemctl", "--user", "restart", PLASMASHELL)
+            else:
+                warn("The new desktop charts stay blank until you log out and in.")
+        elif new_widget:
             # What kpackagetool6 sends after an install: the tray then adds the widget at once.
             run("dbus-send", "--session", "--type=signal", "/KPackage/Plasma/Applet",
                 "org.kde.plasma.kpackage.packageInstalled", f"string:{WIDGET}")
@@ -370,7 +388,7 @@ def cmd_restore(a):
     d = STATE / "backups" / a.backup if a.backup else backups[-1]
     if d not in backups:
         sys.exit(f"No backup '{d.name}'. See: desktop-profile restore --list")
-    unit = "plasma-plasmashell.service"
+    unit = PLASMASHELL
     # plasmashell rewrites its config on exit, so it must be down while restoring.
     managed = run("systemctl", "--user", "is-active", unit).stdout.strip() == "active" and in_plasma()
     if managed:

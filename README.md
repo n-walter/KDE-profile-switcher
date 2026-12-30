@@ -34,7 +34,8 @@ After editing a profile here, run step 2 again to refresh that copy.
 On other distros, `system` lists the packages to install yourself and does the rest.
 `system --login` only supports SDDM and is skipped with other login managers.
 
-To switch looks within one account, run `apply` without `--layout`.
+To switch looks within one account, run `apply` without `--layout`. The performance monitors
+change colour too; monitors you added yourself are left alone.
 
 ## Commands
 
@@ -44,7 +45,7 @@ To switch looks within one account, run `apply` without `--layout`.
 | `system --login` | Also set the login screen theme and wallpaper, for all users |
 | `list` | Show profiles; `*` marks the active one |
 | `apply NAME` | Apply a profile. `--dry-run` previews it |
-| `apply NAME --layout` | Also rebuild the panels. **Removes existing panels** |
+| `apply NAME --layout` | Also rebuild the panels and add the desktop clock and charts. **Removes existing panels** |
 | `check NAME` | List differences between this desktop and a profile. Changes nothing |
 | `restore` | Undo the last `apply`. `--list` shows older backups to restore by name |
 | `new NAME --from OTHER` | Start a new profile from a copy |
@@ -52,7 +53,7 @@ To switch looks within one account, run `apply` without `--layout`.
 ## Changing things
 
 - One profile: `profiles/NAME/profile.toml` (palette, fonts, wallpapers, terminal, vim) and `profiles/NAME/wallpapers/`.
-- All profiles: `common/settings.toml` (KDE settings), `common/layout.js` (panels), `common/shell.sh` (aliases).
+- All profiles: `common/settings.toml` (KDE settings), `common/layout.js` (panels), `common/monitors.js` (monitor colours), `common/shell.sh` (aliases).
 - The palette generates the KDE, Konsole and starship colours. To replace a generated
   file for one profile, put your own in its folder: `kde.colors`, `konsole.colorscheme`,
   `konsole.profile`, `starship.toml`, `vimrc`, `shell.sh`, `layout.js`.
@@ -72,6 +73,7 @@ and aliases. In zsh, starship replaces Powerlevel10k, which Manjaro uses by defa
 | Fonts | FiraCode Nerd Font 10 throughout (small text 8), slight hinting |
 | Wallpapers | Chosen per screen: portrait, ultrawide (optional), primary, secondary; plus lock screen |
 | Panels | The same on every screen: at the top, floating, 40 px, numbered desktops, seconds in the clock, battery always in the tray. Ungrouped tasks, no pinned apps |
+| Performance monitors | In every panel: small line charts for CPU, RAM, GPU (if there is one) and network, in the profile's colours. Hover for the value, click for a larger chart. Also as large charts above the clock on the primary screen; they keep their place if you move them |
 | Desktop widget | Large FiraCode clock on the primary screen, another on a portrait screen |
 | Windows | 4 desktops in a row, centred placement, cube effect, "informative" Alt+Tab |
 | KRunner | Most search plugins off (files, bookmarks, history, web shortcuts) |
