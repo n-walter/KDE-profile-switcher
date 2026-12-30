@@ -1,0 +1,107 @@
+# Tidepool: a custom palette.
+description = "Tidepool: muted teal and coral, low tide wallpapers"
+theme_id    = "tidepool"
+theme_name  = "Tidepool"
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+[wallpaper]
+main      = "low_tide_16x9.png"
+secondary = "low_tide_16x9.png"
+portrait  = "low_tide_9x16.png"
+ultrawide = "low_tide_21x9.png"      # optional: any screen wider than 2:1
+lock      = "low_tide_16x9.png"
+
+[konsole]
+profile = "Tidepool"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+colorscheme = "generated"
+
+# Gruvbox Material with its colours replaced by the palette below.
+# These are copies: when changing the palette, change them here too.
+[vim]
+repo    = "https://github.com/sainnhe/gruvbox-material.git"
+package = "gruvbox-material"
+theme = '''
+set background=dark
+let g:gruvbox_material_colors_override = {
+  \ 'bg_dim': ['#192326', '234'],
+  \ 'bg0': ['#1f2b2e', '235'],
+  \ 'bg1': ['#28363a', '236'],
+  \ 'bg2': ['#28363a', '236'],
+  \ 'bg3': ['#324246', '237'],
+  \ 'bg4': ['#3e5054', '239'],
+  \ 'bg5': ['#4c5f63', '240'],
+  \ 'bg_statusline1': ['#28363a', '236'],
+  \ 'bg_statusline2': ['#324246', '237'],
+  \ 'bg_statusline3': ['#4c5f63', '240'],
+  \ 'bg_visual_red': ['#423e3d', '237'],
+  \ 'bg_visual_yellow': ['#424740', '238'],
+  \ 'bg_visual_green': ['#384740', '238'],
+  \ 'bg_visual_blue': ['#33444b', '238'],
+  \ 'bg_visual_purple': ['#3d4149', '238'],
+  \ 'bg_diff_red': ['#423e3d', '237'],
+  \ 'bg_diff_green': ['#384740', '238'],
+  \ 'bg_diff_blue': ['#33444b', '238'],
+  \ 'bg_current_word': ['#324246', '237'],
+  \ 'fg0': ['#cfd8d0', '252'],
+  \ 'fg1': ['#cfd8d0', '252'],
+  \ 'red': ['#d08c7a', '174'],
+  \ 'orange': ['#d6a27c', '180'],
+  \ 'yellow': ['#cdb88a', '180'],
+  \ 'green': ['#9db58a', '144'],
+  \ 'aqua': ['#86b5a8', '109'],
+  \ 'blue': ['#85a9bd', '109'],
+  \ 'purple': ['#b39bb5', '139'],
+  \ 'bg_red': ['#d08c7a', '174'],
+  \ 'bg_green': ['#9db58a', '144'],
+  \ 'bg_yellow': ['#cdb88a', '180'],
+  \ 'grey0': ['#71827f', '244'],
+  \ 'grey1': ['#8fa09c', '246'],
+  \ 'grey2': ['#a5b4ae', '145'],
+  \ }
+colorscheme gruvbox-material'''
+
+# bg5 is the text colour on the coloured prompt segments.
+[palette]
+bg_dim = "#192326"
+bg0 = "#1f2b2e"
+bg1 = "#28363a"
+bg2 = "#324246"
+bg3 = "#3e5054"
+bg4 = "#4c5f63"
+bg5 = "#1f2b2e"
+bg_red = "#423e3d"
+bg_yellow = "#424740"
+bg_green = "#384740"
+bg_blue = "#33444b"
+bg_purple = "#3d4149"
+bg_visual = "#3e5054"
+fg = "#cfd8d0"
+red = "#d08c7a"
+yellow = "#cdb88a"
+green = "#9db58a"
+blue = "#85a9bd"
+purple = "#b39bb5"
+aqua = "#86b5a8"
+orange = "#d6a27c"
+grey0 = "#71827f"
+grey1 = "#8fa09c"
+grey2 = "#a5b4ae"
+statusline1 = "#86b5a8"
+statusline2 = "#cfd8d0"
+statusline3 = "#d08c7a"
+
+[accent]
+color = "aqua"                # sea-glass
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"

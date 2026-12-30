@@ -1,0 +1,70 @@
+# Nord (https://www.nordtheme.com). Red is a little lighter than the original (#bf616a), which is hard to read as text.
+# bg_dim, bg4 and the greys are in-between shades that Nord does not define.
+description = "Nord: arctic blue-grey, frozen river wallpapers"
+theme_id    = "nord"
+theme_name  = "Nord"
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+[wallpaper]
+main      = "frozen_river_16x9.png"
+secondary = "frozen_river_16x9.png"
+portrait  = "frozen_river_9x16.png"
+ultrawide = "frozen_river_21x9.png"      # optional: any screen wider than 2:1
+lock      = "frozen_river_16x9.png"
+
+[konsole]
+profile = "Nord"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+colorscheme = "generated"
+
+[vim]
+repo    = "https://github.com/nordtheme/vim.git"
+package = "nord"
+theme = '''
+set background=dark
+colorscheme nord'''
+
+# bg5 is the text colour on the coloured prompt segments.
+[palette]
+bg_dim = "#272c36"
+bg0 = "#2e3440"
+bg1 = "#3b4252"
+bg2 = "#434c5e"
+bg3 = "#4c566a"
+bg4 = "#596377"
+bg5 = "#2e3440"
+bg_red = "#50444f"
+bg_yellow = "#54524f"
+bg_green = "#45504f"
+bg_blue = "#3f4a5a"
+bg_purple = "#494656"
+bg_visual = "#4c566a"
+fg = "#d8dee9"
+red = "#d8858c"
+yellow = "#ebcb8b"
+green = "#a3be8c"
+blue = "#81a1c1"
+purple = "#b48ead"
+aqua = "#88c0d0"
+orange = "#d08770"
+grey0 = "#7b879c"
+grey1 = "#9aa5b8"
+grey2 = "#b0b9c9"
+statusline1 = "#88c0d0"
+statusline2 = "#d8dee9"
+statusline3 = "#d8858c"
+
+[accent]
+color = "aqua"                # frost
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"

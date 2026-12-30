@@ -1,0 +1,69 @@
+# Iceberg (https://cocopon.github.io/iceberg.vim). Some background and grey shades are in-between shades of my own.
+description = "Iceberg: dark navy, night fjord wallpapers"
+theme_id    = "iceberg"
+theme_name  = "Iceberg"
+look_and_feel  = "org.kde.breezedark.desktop"
+desktop_theme  = "default"          # "default" follows the colour scheme
+icon_theme     = "breeze-dark"
+
+[wallpaper]
+main      = "night_fjord_16x9.png"
+secondary = "night_fjord_16x9.png"
+portrait  = "night_fjord_9x16.png"
+ultrawide = "night_fjord_21x9.png"      # optional: any screen wider than 2:1
+lock      = "night_fjord_16x9.png"
+
+[konsole]
+profile = "Iceberg"
+font = "FiraCode Nerd Font Light,11,-1,5,25,0,0,0,0,0,Regular"
+colorscheme = "generated"
+
+[vim]
+repo    = "https://github.com/cocopon/iceberg.vim.git"
+package = "iceberg"
+theme = '''
+set background=dark
+colorscheme iceberg'''
+
+# bg5 is the text colour on the coloured prompt segments.
+[palette]
+bg_dim = "#0f1117"
+bg0 = "#161821"
+bg1 = "#1e2132"
+bg2 = "#272c42"
+bg3 = "#33374c"
+bg4 = "#444b71"
+bg5 = "#161821"
+bg_red = "#3f2b32"
+bg_yellow = "#403736"
+bg_green = "#363934"
+bg_blue = "#2c3342"
+bg_purple = "#323142"
+bg_visual = "#33374c"
+fg = "#c6c8d1"
+red = "#e27878"
+yellow = "#e9b189"
+green = "#b4be82"
+blue = "#84a0c6"
+purple = "#a093c7"
+aqua = "#89b8c2"
+orange = "#e2a478"
+grey0 = "#6b7089"
+grey1 = "#818596"
+grey2 = "#999cab"
+statusline1 = "#84a0c6"
+statusline2 = "#c6c8d1"
+statusline3 = "#e27878"
+
+[accent]
+color = "blue"                # ice blue
+
+[settings.kdeglobals.General]
+font = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+fixed = "FiraCode Nerd Font Mono,10,-1,5,50,0,0,0,0,0"
+menuFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+toolBarFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
+smallestReadableFont = "FiraCode Nerd Font,8,-1,5,50,0,0,0,0,0"
+
+[settings.kdeglobals.WM]
+activeFont = "FiraCode Nerd Font,10,-1,5,50,0,0,0,0,0"
