@@ -4,7 +4,7 @@ var PANEL = {
     location: "top", height: 40, floating: true,
     widgets: [
         ["org.kde.plasma.kickoff", {
-            General: { icon: "start-here-kubuntu" }, Shortcuts: { global: "Alt+F1" }
+            General: { icon: "{{menu_icon}}" }, Shortcuts: { global: "Alt+F1" }
         }],
         ["org.kde.plasma.pager", { General: { displayedText: "Number" } }],
         ["org.kde.plasma.icontasks", { General: {

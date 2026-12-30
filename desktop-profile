@@ -5,6 +5,7 @@ import configparser
 import datetime
 import json
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -20,6 +21,9 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "desktop-profiles"
 PACKAGES = ["vim", "xclip", "git", "unzip", "curl", "fontconfig", "konsole", "starship"]
+# Arch: qt6-tools has qdbus6, which Kubuntu installs by default.
+ARCH_PACKAGES = PACKAGES + ["qt6-tools"]
+QDBUS = shutil.which("qdbus6") or shutil.which("qdbus-qt6")     # the second is Fedora's name
 FONT_URL = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/FiraCode.zip"
 SYSTEM_KIT = Path("/opt/desktop-profiles")
 MARK = ("# >>> desktop-profiles >>>", "# <<< desktop-profiles <<<")
@@ -85,6 +89,7 @@ def render(p, template):
         "konsole_profile": k["profile"], "konsole_font": k["font"],
         "konsole_colorscheme": p["theme_name"] if k["colorscheme"] == "generated" else k["colorscheme"],
         "script_json": json.dumps(str(KIT / "desktop-profile")),
+        "menu_icon": menu_icon(),
         "wallpapers_json": json.dumps(p["walls"]),
     }
 
@@ -148,11 +153,11 @@ def write(path, text, backup):
 # ------------------------------------------------------------------- apply
 
 def in_plasma():
-    return bool(shutil.which("qdbus6")) and run("qdbus6", "org.kde.plasmashell").returncode == 0
+    return bool(QDBUS) and run(QDBUS, "org.kde.plasmashell").returncode == 0
 
 
 def plasma_script(js):
-    r = run("qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+    r = run(QDBUS, "org.kde.plasmashell", "/PlasmaShell",
             "org.kde.PlasmaShell.evaluateScript", js)
     if r.returncode or "Error" in r.stdout:
         warn(f"Plasma script failed: {(r.stdout + r.stderr).strip()}")
@@ -163,7 +168,19 @@ def write_setting(file, group, key, value):
     run("kwriteconfig6", "--file", file, *groups, "--key", key, "--", value, check=True)
 
 
-def bashrc_block(text):
+def shell_rcs():
+    """Startup files to hook into: always bash, and zsh for those who use it."""
+    zshrc = Path(os.environ.get("ZDOTDIR") or HOME) / ".zshrc"
+    uses_zsh = zshrc.exists() or Path(pwd.getpwuid(os.getuid()).pw_shell).name == "zsh"
+    return [HOME / ".bashrc"] + ([zshrc] if uses_zsh else [])
+
+
+def menu_icon():
+    kubuntu = any(Path("/usr/share/icons").glob("breeze*/places/*/start-here-kubuntu.*"))
+    return "start-here-kubuntu" if kubuntu else "start-here-kde-symbolic"
+
+
+def rc_block(text):
     begin, end = MARK
     body = '[ -f ~/.config/desktop-profiles/shell.sh ] && . ~/.config/desktop-profiles/shell.sh'
     block = f"{begin}\n{body}\n{end}\n"
@@ -180,7 +197,8 @@ def cmd_apply(a):
         print(f"Would apply '{a.profile}':")
         for f in files:
             print("  write  ", f)
-        print("  edit   ", HOME / ".bashrc")
+        for rc in shell_rcs():
+            print("  edit   ", rc)
         for f, groups in p["settings"].items():
             print(f"  set     {CONFIG / f}: {sum(map(len, groups.values()))} keys")
         print("  live    look-and-feel, colours, cursor, wallpapers" + (", PANELS REBUILT" if a.layout else ""))
@@ -189,6 +207,9 @@ def cmd_apply(a):
         sys.exit("Run 'apply' as the desktop user, not with sudo.")
     if not shutil.which("kwriteconfig6"):
         sys.exit("kwriteconfig6 not found: this needs KDE Plasma 6.")
+    if not QDBUS:
+        sys.exit("qdbus6 not found: run './desktop-profile system', or install "
+                 "qt6-tools (Arch, Manjaro) or qdbus-qt6 (Ubuntu).")
 
     live, b = in_plasma(), Backup()
     print(f"Applying '{a.profile}' (backup: {b.dir})")
@@ -211,8 +232,8 @@ def cmd_apply(a):
     new_widget = not widget.is_file()
     for path, text in files.items():
         write(path, text, b)
-    bashrc = HOME / ".bashrc"
-    write(bashrc, bashrc_block(bashrc.read_text() if bashrc.exists() else ""), b)
+    for rc in shell_rcs():
+        write(rc, rc_block(rc.read_text() if rc.exists() else ""), b)
 
     pack = HOME / ".vim/pack/colors/opt" / p["vim"]["package"]
     if not pack.exists():
@@ -244,7 +265,7 @@ def cmd_apply(a):
                 write_setting(file, group, key, value)
 
     if live:
-        run("qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+        run(QDBUS, "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
         if a.layout:
             print("- panels and desktop clock")
             plasma_script(render(p, "layout.js"))
@@ -377,13 +398,26 @@ def cmd_system(a):
     print("Packages")
     if shutil.which("apt-get"):
         need = [x for x in PACKAGES if "install ok installed" not in
-                run("dpkg-query", "-W", "-f=${Status}", x).stdout
-                and not (x == "starship" and shutil.which("starship"))]
-        if need:
-            sudo("apt-get", "update")
-            sudo("apt-get", "install", "-y", *need)
+                run("dpkg-query", "-W", "-f=${Status}", x).stdout]
+        install = [["apt-get", "update"], ["apt-get", "install", "-y"]]
+    elif shutil.which("pacman"):
+        need = run("pacman", "-T", *ARCH_PACKAGES).stdout.split()      # prints what is missing
+        # No -y: refreshing the package lists without a full upgrade can break Arch.
+        install = [["pacman", "-S", "--needed", "--noconfirm"]]
     else:
-        print("  Not a Debian/Ubuntu system. Install yourself:", " ".join(PACKAGES))
+        need, install = [], []
+        print("  Unknown package manager. Install yourself:", " ".join(PACKAGES), "and qdbus6")
+    if shutil.which("starship"):
+        need = [x for x in need if x != "starship"]
+    if need:
+        try:
+            for cmd in install[:-1]:
+                sudo(*cmd)
+            sudo(*install[-1], *need)
+        except subprocess.CalledProcessError:
+            sys.exit("Installing packages failed." + (
+                " If they were not found, update first with 'sudo pacman -Syu' and try again."
+                if install[-1][0] == "pacman" else ""))
 
     print("Font")
     if not run("fc-list", "FiraCode Nerd Font").stdout:
@@ -409,8 +443,13 @@ def cmd_system(a):
     if a.login:
         print("Login screen (shared by all users)")
         theme = Path("/usr/share/sddm/themes/breeze")
+        manager = Path("/etc/systemd/system/display-manager.service").resolve().stem
+        if manager not in ("sddm", "display-manager"):
+            sys.exit(f"Skipped: this system logs in with {manager}, and only SDDM is supported. "
+                     "Everything else is done.")
         if not theme.is_dir():
-            sys.exit(f"{theme} not found: install sddm-theme-breeze first.")
+            sys.exit(f"{theme} not found: install the Breeze theme for SDDM first. "
+                     "Everything else is done.")
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "bg").write_text("[General]\nbackground=login-background.png\ntype=image\n")
             Path(tmp, "conf").write_text("[Theme]\nCurrent=breeze\nCursorTheme=breeze_cursors\nCursorSize=30\n")

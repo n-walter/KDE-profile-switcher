@@ -7,22 +7,32 @@ Recreates my KDE Plasma 6 desktop on a fresh install, with a separate look per p
 | `everforest` | Everforest (snapshot of the original desktop, December 2026, with newer wallpapers) | forest river |
 | `rose-pine` | Rosé Pine Moon | the same river at night |
 | `dune` | Dune, a custom sand and clay palette | dunes with a dried-out river bed |
+| `nord` | Nord, with a slightly lighter red | a frozen river and snowy firs |
+| `iceberg` | Iceberg | a fjord at night with ice floes |
+| `tidepool` | Tidepool, a custom teal and coral palette | a rocky coast at low tide |
 
 ## Fresh install
 
-1. Install Kubuntu and copy this folder over.
+1. Install Kubuntu, Arch or Manjaro with KDE Plasma 6 and copy this folder over.
+   On Arch and Manjaro, update first: `sudo pacman -Syu`.
 2. Once per machine: `./desktop-profile system`
    Add `--login` to set the login screen wallpaper too.
 3. Logged in to Plasma as each user, apply the profile you want:
    - Everforest: `/opt/desktop-profiles/desktop-profile apply everforest --layout`
    - Rosé Pine: `/opt/desktop-profiles/desktop-profile apply rose-pine --layout`
    - Dune: `/opt/desktop-profiles/desktop-profile apply dune --layout`
+   - Nord: `/opt/desktop-profiles/desktop-profile apply nord --layout`
+   - Iceberg: `/opt/desktop-profiles/desktop-profile apply iceberg --layout`
+   - Tidepool: `/opt/desktop-profiles/desktop-profile apply tidepool --layout`
 4. Log out and in.
 
 Connect all monitors before step 3: panels are only created on connected screens.
 Plasma ties panels to screen numbers, so after changing monitors run `apply NAME --layout` again.
 Step 2 puts a copy in `/opt` because other users cannot read this home folder.
 After editing a profile here, run step 2 again to refresh that copy.
+
+On other distros, `system` lists the packages to install yourself and does the rest.
+`system --login` only supports SDDM and is skipped with other login managers.
 
 To switch looks within one account, run `apply` without `--layout`.
 
@@ -49,6 +59,8 @@ To switch looks within one account, run `apply` without `--layout`.
 
 `apply` replaces the `~/.vimrc` and `~/.config/starship.toml` symlinks with real files,
 so each user can have different colours. The files they pointed to are not modified.
+It also adds a few lines to `~/.bashrc`, and to `~/.zshrc` if you use zsh, to load the prompt
+and aliases. In zsh, starship replaces Powerlevel10k, which Manjaro uses by default.
 
 ## What is customised
 
